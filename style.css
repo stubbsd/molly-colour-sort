@@ -64,3 +64,12 @@ button.big{width:104px;height:104px;padding:18px}
 .lv .st i{width:28px;height:28px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);background:#3a4470}
 .lv .st i.on{background:#FFD21F}
 #mapPath svg{position:absolute;left:0;top:0}
+/* short landscape (phones on their side): slimmer top bar and controls so the shelves get the height */
+@media (orientation:landscape) and (max-height:520px){
+.bar{height:calc(60px + env(safe-area-inset-top));padding-top:calc(6px + env(safe-area-inset-top))}
+#levelPill{height:48px;min-width:90px;font-size:36px;padding:0 20px;border-radius:24px}
+button.round{width:48px;height:48px;padding:8px}button.big{width:60px;height:60px;padding:10px}
+#timer{height:48px;min-width:96px;font-size:28px;border-radius:24px;padding:0 12px 0 8px}
+#cv{top:calc(60px + env(safe-area-inset-top));height:calc(100% - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.controls{height:calc(70px + env(safe-area-inset-bottom))}
+}

@@ -62,12 +62,15 @@ function startLevel(i){L=i;state=Rules.fromLevel(LEVELS[i]);history=[];moves=0;s
 /* ---------- layout ---------- */
 function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(3,window.devicePixelRatio||1);W=r.width;H=r.height;
   cv.width=W*DPR;cv.height=H*DPR;if(state)layout();}
-function layout(){const n=state.t.length, per=Math.max(3,Math.ceil(n/4)), cols=Math.min(per,n), rows=Math.ceil(n/per);
-  const sideW=0, mx=Math.max(8,W*0.03);
-  const ix0=mx, ix1=W-mx, colW=(ix1-ix0)/per;
-  let tw=Math.min(colW*0.64,140);
+function layout(){const n=state.t.length;
+  const sideW=0, mx=Math.max(8,W*0.03), ix0=mx, ix1=W-mx, avail=H-30;
   const rowH=w=>w*1.75+w*0.45+34; // tube + rim room + shelf
-  const avail=H-30; if(rows*rowH(tw)>avail)tw=Math.max(30,(avail/rows-34)/2.2);
+  // pick the shelf arrangement with the widest tubes (default 4 shelves wins unless another is strictly bigger, e.g. landscape)
+  const fit=per=>{const rows=Math.ceil(n/per);let tw=Math.min((ix1-ix0)/per*0.64,140);
+    if(rows*rowH(tw)>avail)tw=Math.max(30,(avail/rows-34)/2.2);return{per,rows,tw};};
+  let best=fit(Math.max(3,Math.ceil(n/4)));
+  for(let per=1;per<=n;per++){const f=fit(per);if(f.tw>best.tw+0.5)best=f;}
+  const per=best.per,rows=best.rows,tw=best.tw,colW=(ix1-ix0)/per;
   const th=tw*1.75, rh=rowH(tw), totalH=rows*rh, top0=Math.max(16,(H-totalH)/2);
   const tubes=[], shelves=[]; let k=0;
   for(let r=0;r<rows;r++){const inRow=Math.min(per,n-r*per);const y=top0+r*rh+tw*0.45;
