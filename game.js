@@ -64,7 +64,7 @@ function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(3,window.devic
   cv.width=W*DPR;cv.height=H*DPR;if(state)layout();}
 function layout(){const n=state.t.length;
   const sideW=0, mx=Math.max(8,W*0.03), ix0=mx, ix1=W-mx, avail=H-30;
-  const rowH=w=>w*1.75+w*0.45+34; // tube + rim room + shelf
+  const rowH=w=>w*1.75+w*0.58+34; // tube + cork/rim room + shelf
   // pick the shelf arrangement with the widest tubes (default 4 shelves wins unless another is strictly bigger, e.g. landscape)
   const fit=per=>{const rows=Math.ceil(n/per);let tw=Math.min((ix1-ix0)/per*0.64,140);
     if(rows*rowH(tw)>avail)tw=Math.max(30,(avail/rows-34)/2.2);return{per,rows,tw};};
@@ -73,7 +73,7 @@ function layout(){const n=state.t.length;
   const per=best.per,rows=best.rows,tw=best.tw,colW=(ix1-ix0)/per;
   const th=tw*1.75, rh=rowH(tw), totalH=rows*rh, top0=Math.max(16,(H-totalH)/2);
   const tubes=[], shelves=[]; let k=0;
-  for(let r=0;r<rows;r++){const inRow=Math.min(per,n-r*per);const y=top0+r*rh+tw*0.45;
+  for(let r=0;r<rows;r++){const inRow=Math.min(per,n-r*per);const y=top0+r*rh+tw*0.58;
     const rowW=inRow*colW, sx=ix0+(ix1-ix0-rowW)/2;
     for(let c=0;c<inRow;c++){tubes[k]={x:sx+c*colW+(colW-tw)/2,y,w:tw,h:th};k++;}
     shelves.push({x0:ix0-6,x1:ix1+6,y:y+th+2,floor:r===rows-1});}
@@ -110,6 +110,7 @@ function drawTube(x,y,w,h,segs,opt){opt=opt||{};const r=w/2,ey=w*0.17,cx=x+r,t=M
     ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(cx,ly,ir,ey*.75,0,0,7);ctx.fill();
     ctx.strokeStyle=shade(col,.6);ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,ly,ir,ey*.75,0,0,Math.PI);ctx.stroke();
     const b0=segs.find(s=>s[1]>0.001);ctx.fillStyle=shade(COL[b0[0]],.3);ctx.globalAlpha=.5;ctx.beginPath();ctx.ellipse(cx,y+h-t*.6,r*.55,t*.8,0,0,7);ctx.fill();ctx.globalAlpha=1;}
+  if(opt.sealed)drawCork(cx,y,w,ey,opt.corkIn,'in');
   // front glass + highlights
   bodyPath(x,y,w,h,r,ey,true);ctx.fillStyle=hgrad(x,w,[[0,'rgba(159,182,214,.5)'],[.12,'rgba(255,255,255,.14)'],[.5,'rgba(232,243,255,.05)'],[.85,'rgba(255,255,255,.16)'],[1,'rgba(127,151,187,.55)']]);ctx.fill();
   bodyPath(x,y,w,h,r,ey,false);ctx.strokeStyle='rgba(201,217,247,.75)';ctx.lineWidth=2.5;ctx.stroke();
@@ -122,13 +123,53 @@ function drawTube(x,y,w,h,segs,opt){opt=opt||{};const r=w/2,ey=w*0.17,cx=x+r,t=M
   const lr=r+3;const lg=ctx.createLinearGradient(0,y-ey,0,y+ey);lg.addColorStop(0,'rgba(255,255,255,.95)');lg.addColorStop(.5,'rgba(188,208,245,.8)');lg.addColorStop(1,'rgba(233,241,255,.95)');
   ctx.strokeStyle=lg;ctx.lineWidth=t+1.5;ctx.beginPath();ctx.ellipse(cx,y,lr,ey+2,0,0,7);ctx.stroke();
   ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,y,lr,ey+2,0,Math.PI*.35,Math.PI*.9);ctx.stroke();
-  if(opt.sealed)drawCap(cx,y,w,ey,opt.sealed,opt.now||0);}
-// Sealed "done" tube: soft glowing cork-cap in the tube's colour + a gentle twinkle star.
-function drawCap(cx,y,w,ey,col,now){const cw=w*1.08,ch=w*0.34,top=y-ch*.75;ctx.save();
-  ctx.fillStyle=hgrad(cx-cw/2,cw,[[0,shade(col,-.35)],[.35,shade(col,.35)],[.6,col],[1,shade(col,-.45)]]);ctx.beginPath();ctx.roundRect(cx-cw/2,top,cw,ch,ch*.4);ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.roundRect(cx-cw*.36,top+ch*.18,cw*.5,ch*.2,ch*.1);ctx.fill();
-  const tw=.5+.5*Math.sin(now/260+cx);star(cx+cw*.42,top-2,w*(.1+.08*tw),'rgba(255,255,255,'+(.55+.45*tw)+')');ctx.restore();}
+  if(opt.sealed)drawCork(cx,y,w,ey,opt.corkIn,'out');}
+// Sealed "done" tube: a wine-style cork pushed partway into the mouth (not a lid on top).
+let corkSpr=null;
+function getCorkSpr(){if(corkSpr)return corkSpr;const W=256,H=384,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const lg=g.createLinearGradient(0,0,W,0);lg.addColorStop(0,'#5E3A1E');lg.addColorStop(.14,'#8E5A32');lg.addColorStop(.32,'#C9A56A');lg.addColorStop(.48,'#E6D09A');lg.addColorStop(.6,'#D2B078');lg.addColorStop(.8,'#8A5530');lg.addColorStop(1,'#4F3018');
+  g.fillStyle=lg;g.fillRect(0,0,W,H);
+  let seed=0xC0C41,rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,seed|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};
+  g.lineWidth=2;for(let i=0;i<22;i++){g.strokeStyle=`rgba(90,50,20,${.08+rnd()*.1})`;g.beginPath();const yy=8+i*17+rnd()*7;g.moveTo(0,yy);g.quadraticCurveTo(W*.5,yy-5+rnd()*10,W,yy-3+rnd()*6);g.stroke();}
+  for(let i=0;i<1100;i++){const x=rnd()*W,y=rnd()*H,a=.12+rnd()*.4,rx=.5+rnd()*2.4,ry=rx*(.35+rnd()*.7);g.fillStyle=rnd()<.72?`rgba(${48+rnd()*42},${26+rnd()*22},${10+rnd()*14},${a})`:`rgba(236,214,164,${a*.55})`;g.beginPath();g.ellipse(x,y,rx,ry,rnd()*3,0,7);g.fill();}
+  corkSpr=c;return c;}
+function corkPop(k){if(k>=1)return{d:0,s:1};if(k<=0)return{d:1,s:1};
+  let d,sq=1;
+  if(k<.48){const t=k/.48;d=1-t*t*t*1.1;}
+  else if(k<.64){const t=(k-.48)/.16;d=-.1+t*.18;sq=1-.2*Math.sin(t*Math.PI);}
+  else if(k<.82){const t=(k-.64)/.18;d=.08*(1-t)*Math.cos(t*Math.PI);sq=1+.08*Math.sin(t*Math.PI);}
+  else{const t=(k-.82)/.18;d=.02*(1-t);sq=1+.02*(1-t);}
+  return{d,s:sq};}
+function drawCork(cx,y,w,ey,corkIn,part){const r=w/2,t=Math.max(3,w*.075),ir=r-t,iey=Math.max(2,ey*ir/r);
+  const k=corkIn==null?1:corkIn,pop=corkPop(k),drop=pop.d*w*.52,sq=pop.s;
+  const corkH=w*.74,ins=corkH*.45,above=corkH-ins;
+  const topRx=ir*1.02,midRx=ir*.98,botRx=ir*.82,topRy=Math.max(2,iey*1.1),botRy=Math.max(1.5,iey*.82);
+  const spr=getCorkSpr();
+  function paint(){ctx.save();ctx.translate(0,-drop);ctx.scale(2-sq,sq);
+    const topY=-above,botY=ins;
+    ctx.beginPath();ctx.moveTo(-topRx,topY);ctx.lineTo(-midRx,0);ctx.lineTo(-botRx,botY);ctx.ellipse(0,botY,botRx,botRy,0,Math.PI,0,true);ctx.lineTo(midRx,0);ctx.lineTo(topRx,topY);ctx.closePath();
+    ctx.save();ctx.clip();ctx.drawImage(spr,-topRx-1,topY-topRy-1,topRx*2+2,(botY+botRy)-(topY-topRy)+2);
+    const vg=ctx.createLinearGradient(0,topY,0,botY);vg.addColorStop(.4,'rgba(60,30,10,0)');vg.addColorStop(.55,'rgba(60,30,10,.28)');vg.addColorStop(.75,'rgba(50,24,8,.12)');ctx.fillStyle=vg;ctx.fill();
+    ctx.restore();
+    const tg=ctx.createRadialGradient(-topRx*.28,topY-topRy*.25,1,0,topY,topRx);tg.addColorStop(0,'#C8A870');tg.addColorStop(.4,'#A07A48');tg.addColorStop(1,'#6A4626');
+    ctx.fillStyle=tg;ctx.beginPath();ctx.ellipse(0,topY,topRx,topRy,0,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(70,40,18,.6)';ctx.lineWidth=Math.max(1,w*.018);ctx.stroke();
+    ctx.strokeStyle='rgba(255,235,200,.45)';ctx.lineWidth=Math.max(1,w*.014);ctx.beginPath();ctx.ellipse(0,topY,topRx*.7,topRy*.7,0,Math.PI*1.15,Math.PI*1.85);ctx.stroke();
+    ctx.save();ctx.beginPath();ctx.ellipse(0,topY,topRx,topRy,0,0,7);ctx.clip();ctx.globalAlpha=.45;ctx.drawImage(spr,-topRx,topY-topRy,topRx*2,topRy*2);ctx.restore();
+    ctx.restore();}
+  if(part==='in'){
+    // lower ~half, behind the front glass, clipped to the mouth so it sits inside
+    ctx.save();ctx.beginPath();ctx.ellipse(cx,y,ir,iey,0,0,7);ctx.rect(cx-ir,y,ir*2,corkH+w);ctx.clip();
+    ctx.translate(cx,y);paint();ctx.restore();return;}
+  // the rest pokes out above the rim
+  ctx.save();ctx.beginPath();ctx.rect(cx-w*2,y-w*3,w*4,w*3);ctx.clip();
+  ctx.translate(cx,y);paint();ctx.restore();
+  // front lip redrawn over the cork so the glass occludes it (reads as inserted, not a cap)
+  const lr=r+3;const lg=ctx.createLinearGradient(0,y-ey,0,y+ey);lg.addColorStop(0,'rgba(255,255,255,.95)');lg.addColorStop(.5,'rgba(188,208,245,.8)');lg.addColorStop(1,'rgba(233,241,255,.95)');
+  ctx.save();ctx.lineCap='butt';ctx.strokeStyle=lg;ctx.lineWidth=t+1.5;ctx.beginPath();ctx.ellipse(cx,y,lr,ey+2,0,0,Math.PI);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,y,lr,ey+2,0,Math.PI*.35,Math.PI*.9);ctx.stroke();
+  ctx.strokeStyle='rgba(50,28,10,.32)';ctx.lineWidth=Math.max(1,w*.02);ctx.beginPath();ctx.ellipse(cx,y,midRx,iey,0,.12,Math.PI-.12);ctx.stroke();
+  ctx.restore();}
 function star(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,rr=k%2?r*.35:r;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}ctx.closePath();ctx.fill();}
 /* ---------- chemical reaction (purely visual; game state is untouched) ---------- */
 function rxOf(i){for(const r of rx)if(r.i===i)return r;return null;}
@@ -206,7 +247,7 @@ function frame(now){requestAnimationFrame(frame);if(!state||$('game').classList.
         drawTube(T.x,T.y,T.w,T.h,segs,{rxGlow:.3+p*p*1.8,rxCol:COL[r.c]});drawBubbles(T,COL[r.c],p,now);ctx.restore();return;}
       if(!r.popped){r.popped=true;burst(T,COL[r.c]);SFX.pop();}
       const q=Math.min(1,(e-RX_BUB)/RX_REF);if(q<1){if(q>.25){const k=(q-.25)/.75,sc=k<.7?k/.7*1.08:1.08-(k-.7)/.3*.08;ctx.save();ctx.globalAlpha=Math.min(1,k*1.6);ctx.translate(T.x+T.w/2,T.y+T.h);ctx.scale(sc,sc);ctx.translate(-(T.x+T.w/2),-(T.y+T.h));
-        drawTube(T.x,T.y,T.w,T.h,segs,{sealed:COL[r.c],rxGlow:1-k*.6,rxCol:COL[r.c],now});ctx.restore();}return;}}
+        drawTube(T.x,T.y,T.w,T.h,segs,{sealed:COL[r.c],rxGlow:1-k*.6,rxCol:COL[r.c],now,corkIn:Math.max(0,(k-.12)/.88)});ctx.restore();}return;}}
     drawTube(T.x+dx,T.y-lift,T.w,T.h,segs,{glow,lift,sealed:done?COL[str[0]]:null,rxGlow:done?.25+.1*Math.sin(now/500+i):0,rxCol:done?COL[str[0]]:null,now});});
   rx=rx.filter(r=>now-r.start<RX_ALL+50);
   if(anim){const a=anim.a,T=lay.tubes[a],pose=pourPose(a,anim.b);const p1=easeIO(Math.min(1,P/.3)),p3=easeIO(Math.max(0,(P-.78)/.22));
